@@ -1,0 +1,37 @@
+module statistics {
+  yang-version "1.1";
+  namespace "urn:test:statistics";
+  prefix stats;
+
+  container interface-statistics {
+    description
+      "Statistics of an interface, with an action to clear them.";
+    container policer {
+      description
+        "Container for system policer statistics";
+      leaf last-clear {
+        type string;
+        description
+          "Time of the last clear command that applied to these statistics";
+      }
+      action clear {
+        description
+          "Reset all statistics associated with this particular policer to zero";
+        input {
+          leaf all {
+            type boolean;
+            description
+              "Clear all instances";
+          }
+        }
+        output {
+          leaf success {
+            type boolean;
+            description
+              "True if the statistics were cleared";
+          }
+        }
+      }
+    }
+  }
+}
