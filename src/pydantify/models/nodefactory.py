@@ -27,6 +27,7 @@ class NodeFactory:
     _ignored_types: List[str] = [
         "rpc",
         "notification",
+        "action",
     ]  #  TODO: potential extension to project?
 
     @classmethod

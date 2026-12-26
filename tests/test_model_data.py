@@ -192,6 +192,13 @@ def reset_optparse():
             {"exclude_defaults": True, "mode": "json"},
             id="with_augment",
         ),
+        param(
+            "examples/with_action/statistics.yang",
+            "examples/with_action/sample_data.json",
+            [],
+            {"exclude_defaults": True, "mode": "json"},
+            id="with_action",
+        ),
     ],
 )
 def test_model(

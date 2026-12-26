@@ -260,6 +260,12 @@ def reset_optparse():
             [],
             id="with_import_uses",
         ),
+        param(
+            "examples/with_action/statistics.yang",
+            "examples/with_action/expected.py",
+            [],
+            id="with_action",
+        ),
     ],
 )
 def test_model(input_dir: str, expected_file: str, args: List[str], tmp_path: Path):
@@ -427,6 +433,12 @@ def test_model(input_dir: str, expected_file: str, args: List[str], tmp_path: Pa
                 "--deviation-module=tests/examples/with_augment/interfaces.yang",
             ],
             id="with_augment",
+        ),
+        param(
+            "examples/with_action/statistics.yang",
+            "examples/with_action/expected.json",
+            ["-j"],
+            id="with_action",
         ),
     ],
 )
