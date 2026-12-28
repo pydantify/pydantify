@@ -8,6 +8,7 @@ from typing import Any, List
 from unittest.mock import patch
 
 import pytest
+from pydantic import ValidationError
 from pytest import param
 
 LOGGER = logging.getLogger(__name__)
@@ -221,3 +222,81 @@ def test_model(
         **dump_options,
     )
     assert dumped_data == sample_data
+
+
+def generate_sample_model(example: str, tmp_path: Path):
+    directory = Path(__file__).parent / "examples" / example
+    run_pydantify(input_file=directory / "interfaces.yang", output_folder=tmp_path)
+    module = import_from_path("out", tmp_path / "out.py")
+    sample = json.loads((directory / "sample_data.json").read_text())
+    return module.Model, sample
+
+
+def test_missing_required_field(tmp_path: Path):
+    model, sample = generate_sample_model("with_restrictions", tmp_path)
+    del sample["interfaces"]["name"]
+
+    with pytest.raises(ValidationError) as exc:
+        model.model_validate(sample)
+    # Missing fields use the first validation alias.
+    assert [(e["loc"], e["type"]) for e in exc.value.errors()] == [
+        (("interfaces", "interfaces:name"), "missing")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("example", "location", "value", "error_type"),
+    [
+        param(
+            "with_restrictions",
+            ("interfaces", "simple_port"),
+            0,
+            "greater_than_equal",
+            id="below-minimum",
+        ),
+        param(
+            "with_restrictions",
+            ("interfaces", "simple_port"),
+            65536,
+            "less_than_equal",
+            id="above-maximum",
+        ),
+        param(
+            "with_restrictions",
+            ("interfaces", "complex_address"),
+            "10.0.1",
+            "string_pattern_mismatch",
+            id="pattern",
+        ),
+        param(
+            "with_enum", ("interfaces", 0, "admin_state"), "unknown", "enum", id="enum"
+        ),
+        param(
+            "with_leaflist",
+            ("interfaces", 1, "tagged", 0),
+            4095,
+            "less_than_equal",
+            id="leaf-list",
+        ),
+    ],
+)
+def test_invalid_sample_data(
+    example: str,
+    location: tuple[str | int, ...],
+    value: Any,
+    error_type: str,
+    tmp_path: Path,
+):
+    model, sample = generate_sample_model(example, tmp_path)
+
+    # Change just one field in the valid example to isolate the expected failure.
+    parent = sample
+    for key in location[:-1]:
+        parent = parent[key]
+    parent[location[-1]] = value
+
+    with pytest.raises(ValidationError) as exc:
+        model.model_validate(sample)
+    assert [(e["loc"], e["type"]) for e in exc.value.errors()] == [
+        (location, error_type)
+    ]
